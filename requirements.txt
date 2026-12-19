@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+psycopg[binary,pool]
+pgvector
+openai
+anthropic
+langgraph
+langgraph-checkpoint-postgres
+python-dotenv
