@@ -58,6 +58,8 @@ class Demo:
         if auth:
             headers["Authorization"] = f"Bearer {self.token}"
         data = json.dumps(body).encode() if body is not None else None
+        if not quiet:
+            self.announce(method, path, body, auth)
         req = urllib.request.Request(self.url + path, data=data, method=method, headers=headers)
         t0 = time.perf_counter()
         try:
@@ -77,18 +79,38 @@ class Demo:
             self.box(method, path, status, ms, body, payload, auth)
         return status, payload
 
+    def announce(self, method, path, body, auth):
+        """Print the whole API call before it is sent (token masked)."""
+        print("\n" + MAG(BOLD("▶ Executing API call ...")))
+        print(MAG("  ") + BOLD(f"{method} {self.url}{path}"))
+        print(MAG("  headers: ") + ("Authorization: Bearer ••••••••, " if auth else "(no Authorization header), ")
+              + "Content-Type: application/json")
+        if body is not None:
+            if self.show_json:
+                print(MAG("  body:"))
+                for line in pretty(body).splitlines():
+                    print("    " + line)
+            else:
+                print(MAG("  body: ") + DIM(json.dumps(body, ensure_ascii=False)[:150]))
+        curl = f'curl -X {method} "{self.url}{path}"'
+        if auth:
+            curl += ' -H "Authorization: Bearer $AZ_TOKEN"'
+        curl += ' -H "Content-Type: application/json"'
+        if body is not None:
+            curl += " -d '" + json.dumps(body, ensure_ascii=False) + "'"
+        print(MAG("  as curl: ") + DIM(curl))
+        sys.stdout.write(DIM("  sending..."))
+        sys.stdout.flush()
+
     def box(self, method, path, status, ms, body, payload, auth):
         col = GREEN if 200 <= status < 300 else (GOLD if status < 500 else RED)
-        print("\n" + CYAN("┌─ API CALL " + "─" * (WIDTH - 11)))
+        print(" " + col("received"))
+        print(CYAN("┌─ API RESPONSE " + "─" * (WIDTH - 15)))
         print(CYAN("│ ") + BOLD(f"{method} {path}") + "   " + col(f"HTTP {status}") + DIM(f"   {ms:,.0f} ms"))
         print(CYAN("│ ") + DIM(f"{self.url}{path}"))
         print(CYAN("│ ") + DIM("Authorization: Bearer ••••••••" if auth else "Authorization: (none)"))
         if self.show_json:
-            if body is not None:
-                print(CYAN("│ ") + GOLD("request:"))
-                for line in pretty(body).splitlines():
-                    print(CYAN("│   ") + line)
-            print(CYAN("│ ") + GOLD("response:"))
+            print(CYAN("│ ") + GOLD("response body:"))
             for line in pretty(payload).splitlines()[:40]:
                 print(CYAN("│   ") + line)
         print(CYAN("└" + "─" * (WIDTH - 1)))
