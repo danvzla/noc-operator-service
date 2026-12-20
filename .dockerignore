@@ -2,7 +2,7 @@
 .azure.env
 .venv/
 .git/
-__pycache__/
+**/__pycache__/
 *.pyc
 data/
 evals/
