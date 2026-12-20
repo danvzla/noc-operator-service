@@ -39,6 +39,12 @@ Identical scores locally, on Azure PostgreSQL, and in CI on a fresh database. Th
 
 **CI gate:** every push runs ingestion and the golden set in GitHub Actions against a fresh pgvector container, and fails the build if Recall@5 drops below 0.95.
 
+## Observability
+
+Every run is traced in Langfuse: a root span per phase (`incident-run/start`, `incident-run/approval`), grouped into one session per run ID and tagged with the authenticated user. Each LLM call is a generation (model, prompt, output, tokens); retrieval and the policy gate are spans. Per-step latency, tokens and cost are also stored with the run (`result.metrics`, `runs.cost_usd`).
+
+Measured: about $0.002 in LLM cost and about 4 seconds of processing per incident (two Claude Haiku calls; cost uses list prices configured in code). Tracing turns on only when Langfuse keys are configured, so CI runs without it.
+
 ## API
 
 | Method | Path | Purpose |
@@ -51,7 +57,7 @@ Identical scores locally, on Azure PostgreSQL, and in CI on a fresh database. Th
 
 ## Stack
 
-Python 3.14 · FastAPI · LangGraph + PostgresSaver · PostgreSQL 16 + pgvector · OpenAI embeddings · Anthropic Claude Haiku · Docker · Azure Container Apps · Azure Database for PostgreSQL Flexible Server · Azure Container Registry · GitHub Actions
+Python 3.14 · FastAPI · LangGraph + PostgresSaver · PostgreSQL 16 + pgvector · OpenAI embeddings · Anthropic Claude Haiku · Langfuse · Docker · Azure Container Apps · Azure Database for PostgreSQL Flexible Server · Azure Container Registry · GitHub Actions
 
 ## Run locally
 
@@ -72,4 +78,4 @@ uvicorn app.main:app --reload --port 8000
 - Remediation actions are simulated (recorded, not sent to devices); the control flow, policy gate and approvals are real.
 - Runs execute as in-process background tasks; a production version would use a queue/worker. Graph state itself is durable (Postgres checkpoints).
 - Registry access uses admin credentials for simplicity; production would use a managed identity with AcrPull.
-- No tracing/observability layer yet (Langfuse planned).
+- Traces go to Langfuse Cloud (third-party SaaS); acceptable here because all data is synthetic.
