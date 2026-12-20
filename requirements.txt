@@ -7,3 +7,4 @@ anthropic
 langgraph
 langgraph-checkpoint-postgres
 python-dotenv
+langfuse

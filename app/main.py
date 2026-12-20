@@ -6,6 +6,7 @@ from langgraph.types import Command
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
+from app import tracing
 from app.auth import require_user
 from app.db import pool
 from app.graph.flow import graph
@@ -41,26 +42,36 @@ def _set_status(run_id: uuid.UUID, status: str) -> None:
         conn.execute("UPDATE runs SET status = %s WHERE id = %s", (status, run_id))
 
 
-def _set_result(run_id: uuid.UUID, status: str, result: dict) -> None:
+def _set_result(run_id: uuid.UUID, status: str, result: dict, cost_usd: float | None = None) -> None:
     with pool.connection() as conn:
-        conn.execute("UPDATE runs SET status = %s, result = %s WHERE id = %s", (status, Jsonb(result), run_id))
+        conn.execute("UPDATE runs SET status = %s, result = %s, cost_usd = %s WHERE id = %s",
+                     (status, Jsonb(result), cost_usd, run_id))
 
 
-def _advance(run_id: uuid.UUID, graph_input) -> None:
-    """Run the graph until it finishes or pauses for approval, then record the state."""
+def _advance(run_id: uuid.UUID, graph_input, user: str, phase: str, trace_input: dict) -> None:
+    """Run the graph until it finishes or pauses, record state, metrics and cost, and trace it."""
     cfg = {"configurable": {"thread_id": str(run_id)}}
     try:
-        state = graph.invoke(graph_input, cfg)
-        paused = bool(graph.get_state(cfg).next)
+        with tracing.span(f"incident-run/{phase}", input=trace_input) as root:
+            with tracing.run_context(user_id=user, session_id=str(run_id)):
+                state = graph.invoke(graph_input, cfg)
+            paused = bool(graph.get_state(cfg).next)
+            root.update(output={"paused": paused, "outcome": state.get("outcome")})
+        metrics = state.get("metrics", [])
         view = {k: state[k] for k in ("triage", "evidence", "proposal", "decision", "outcome") if k in state}
-        _set_result(run_id, "awaiting_approval" if paused else "done", view)
+        view["metrics"] = metrics
+        view["totals"] = {"llm_cost_usd": round(sum(m.get("cost_usd", 0) for m in metrics), 6),
+                          "processing_ms": sum(m["ms"] for m in metrics)}
+        _set_result(run_id, "awaiting_approval" if paused else "done", view, view["totals"]["llm_cost_usd"])
     except Exception as exc:  # record failures instead of losing them
         _set_result(run_id, "failed", {"error": f"{type(exc).__name__}: {exc}"[:500]})
+    finally:
+        tracing.flush()
 
 
-def execute_run(run_id: uuid.UUID, alarms: list[dict]) -> None:
+def execute_run(run_id: uuid.UUID, alarms: list[dict], user: str) -> None:
     _set_status(run_id, "running")
-    _advance(run_id, {"alarms": alarms})
+    _advance(run_id, {"alarms": alarms}, user, "start", {"alarms": alarms})
 
 
 @app.post("/v1/runs")
@@ -71,14 +82,14 @@ def create_run(req: RunRequest, background_tasks: BackgroundTasks, user: str = D
     with pool.connection() as conn:
         conn.execute("INSERT INTO runs (id, user_id, status, input) VALUES (%s, %s, 'queued', %s)",
                      (run_id, user, Jsonb(req.model_dump())))
-    background_tasks.add_task(execute_run, run_id, req.alarms)
+    background_tasks.add_task(execute_run, run_id, req.alarms, user)
     return {"run_id": str(run_id), "status": "queued"}
 
 
 @app.get("/v1/runs/{run_id}")
 def get_run(run_id: uuid.UUID, user: str = Depends(require_user)):
     with pool.connection() as conn:
-        row = conn.execute("SELECT id, status, input, result, created_at FROM runs WHERE id = %s AND user_id = %s",
+        row = conn.execute("SELECT id, status, input, result, cost_usd, created_at FROM runs WHERE id = %s AND user_id = %s",
                            (run_id, user)).fetchone()
     if not row:
         raise HTTPException(404, "Run not found")
@@ -96,7 +107,7 @@ def approve_run(run_id: uuid.UUID, req: ApprovalRequest, background_tasks: Backg
         raise HTTPException(409, f"Run is '{row['status']}', not awaiting approval")
     _set_status(run_id, "running")
     decision = {"approved": req.approved, "approver": user, "note": req.note}
-    background_tasks.add_task(_advance, run_id, Command(resume=decision))
+    background_tasks.add_task(_advance, run_id, Command(resume=decision), user, "approval", {"decision": decision})
     return {"run_id": str(run_id), "status": "running", "decision": decision}
 
 
