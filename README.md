@@ -2,7 +2,15 @@
 
 An AI operations service that triages network alarms, retrieves the relevant runbook guidance with hybrid RAG, proposes a cited remediation, and routes it through a deterministic policy gate with human approval — deployed on Azure.
 
+## Video walkthrough (2 min)
+
+[![NOC Operator Service: 2-minute walkthrough](docs/media/walkthrough-poster.jpg)](docs/media/noc-operator-service-walkthrough.mp4)
+
+Click the image to play: problem, high-level design, request flow, hybrid search, policy gate, tools and why they were chosen, delivery and security, and results. Narration is AI-generated (synthetic voice).
+
 ## Architecture
+
+![Architecture: FastAPI and LangGraph agent on Azure Container Apps, PostgreSQL with pgvector, Claude Haiku, OpenAI embeddings, Langfuse, GitHub Actions eval gate](docs/media/architecture.jpg)
 
 ```mermaid
 flowchart LR
@@ -25,6 +33,18 @@ flowchart LR
 
 **Agent control:** the LLM proposes; code decides. Actions are limited to an allowlist, proposals must cite chunk IDs from the retrieved evidence, and the approval decision is made by a deterministic gate — not by the model. Paused runs are checkpointed in Postgres, so approval can arrive later and survive restarts. The approver is taken from the authenticated token.
 
+## Request flow: five steps
+
+| # | Step | What happens |
+|---|---|---|
+| 1 | **Triage** | Claude Haiku reads the alarms and returns JSON: a summary, a severity and a search query. |
+| 2 | **Search** | Hybrid retrieval over 48 runbook sections returns the top 5, each with its chunk ID. |
+| 3 | **Propose** | The model picks one of 4 allowlisted actions and must cite the chunks it used. |
+| 4 | **Policy gate** | Python rules choose the path: execute (low risk, runbook allows it), pause for a human (risky or critical), or reject (uncited or unknown action). |
+| 5 | **Record** | Status, approver, latency, tokens and cost are saved in Postgres and traced in Langfuse. |
+
+**Hybrid search:** vector search (pgvector, HNSW) finds sections with similar meaning; Postgres full-text search catches exact terms such as SERVFAIL or PTP. Each returns its top 20, and the two rankings are fused with Reciprocal Rank Fusion: `score = Σ 1 / (60 + rank)`.
+
 ## Measured results
 
 Retrieval on a 35-question golden set (5 per runbook) over 7 runbooks / 48 chunks:
@@ -44,6 +64,27 @@ Identical scores locally, on Azure PostgreSQL, and in CI on a fresh database. Th
 Every run is traced in Langfuse: a root span per phase (`incident-run/start`, `incident-run/approval`), grouped into one session per run ID and tagged with the authenticated user. Each LLM call is a generation (model, prompt, output, tokens); retrieval and the policy gate are spans. Per-step latency, tokens and cost are also stored with the run (`result.metrics`, `runs.cost_usd`).
 
 Measured: about $0.002 in LLM cost and about 4 seconds of processing per incident (two Claude Haiku calls; cost uses list prices configured in code). Tracing turns on only when Langfuse keys are configured, so CI runs without it.
+
+## Why these tools
+
+| Layer | Tool | Why it was chosen |
+|---|---|---|
+| API | FastAPI | Typed requests and automatic OpenAPI docs (`/docs`) |
+| Agent | LangGraph + PostgresSaver | Explicit steps, built-in human approval (`interrupt`), durable checkpoints |
+| Reasoning | Claude Haiku | Fast, low-cost structured JSON for triage and proposals |
+| Embeddings | OpenAI `text-embedding-3-small` | Good retrieval quality for the price |
+| Data | PostgreSQL 16 + pgvector | Vectors, full-text index, runs, tokens and checkpoints in one database |
+| Runtime | Azure Container Apps | Serverless containers with HTTPS, revisions, secrets and scale to zero; no cluster to manage |
+| Quality | GitHub Actions | Runs the 35-question golden set on every push and blocks a release if Recall@5 < 0.95 |
+| Observability | Langfuse | Every prompt, token and second, grouped per run |
+
+**Trade-offs:** pgvector instead of a separate vector database keeps one system to secure and back up; at millions of chunks a dedicated search service would be considered. Container Apps instead of Kubernetes fits a single API container; AKS makes sense with many services.
+
+## Delivery and security
+
+- **Quality lane (every push):** GitHub Actions starts a fresh pgvector database, ingests the runbooks, runs the golden set, and fails the build below Recall@5 0.95.
+- **Release lane:** `docker build` with pinned packages → Azure Container Registry (versioned images) → Container Apps revision → smoke test (health, run, approve).
+- **Security controls:** bearer-token auth with SHA-256-hashed tokens; runs scoped to their owner; allowlisted actions with required citations; rule-based gate; approver recorded from the token, double approval returns 409; secrets kept in `.env` (git-ignored), Container Apps secrets and GitHub secrets, never in code or the image.
 
 ## API
 
