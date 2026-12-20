@@ -8,6 +8,14 @@ An AI operations service that triages network alarms, retrieves the relevant run
 
 Click the image to play: problem, high-level design, request flow, hybrid search, policy gate, tools and why they were chosen, delivery and security, and results. Narration is AI-generated (synthetic voice).
 
+## Live demo (2:42)
+
+[![NOC Operator Service: live demo with scripts/demo.py](docs/media/live-demo-poster.jpg)](docs/media/noc-operator-service-live-demo.mp4)
+
+A real session of [`scripts/demo.py`](scripts/demo.py) against the deployed API on Azure: health check, a request without a token (401), a DDoS-style incident that pauses for human approval, the approval, a replayed approval (409), runbook search, and per-step cost and timing. Every API call is printed before it is sent; the token is masked. Narration is AI-generated (synthetic voice).
+
+Run it yourself: `python scripts/demo.py` (reads `APP_URL` and `AZ_TOKEN` from `.azure.env`).
+
 ## Architecture
 
 ![Architecture: FastAPI and LangGraph agent on Azure Container Apps, PostgreSQL with pgvector, Claude Haiku, OpenAI embeddings, Langfuse, GitHub Actions eval gate](docs/media/architecture.jpg)
