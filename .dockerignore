@@ -1,0 +1,9 @@
+.env
+.azure.env
+.venv/
+.git/
+__pycache__/
+*.pyc
+data/
+evals/
+scripts/
