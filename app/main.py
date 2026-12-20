@@ -59,3 +59,17 @@ def get_run(run_id: uuid.UUID, user: str = Depends(require_user)):
     if not row:
         raise HTTPException(status_code=404, detail="Run not found")
     return row
+
+
+# ---- Retrieval (Step 8) ----
+from app.rag.search import hybrid_search  # noqa: E402
+
+
+class SearchRequest(BaseModel):
+    query: str
+    k: int = 5
+
+
+@app.post("/v1/search")
+def search(req: SearchRequest, user: str = Depends(require_user)):
+    return {"query": req.query, "results": hybrid_search(req.query, req.k)}
