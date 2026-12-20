@@ -1,0 +1,35 @@
+{"id":"bgp-1","q":"BGP neighbors started flapping right after last night's route-map rollout","doc":"RB-BGP-007"}
+{"id":"bgp-2","q":"Customer prefixes were withdrawn after a configuration change, should we roll back?","doc":"RB-BGP-007"}
+{"id":"bgp-3","q":"Can we automatically roll back routing for a healthcare customer VRF?","doc":"RB-BGP-007"}
+{"id":"bgp-4","q":"Configuration drift on edge routers after a deployment, some routes are missing","doc":"RB-BGP-007"}
+{"id":"bgp-5","q":"How should route-map changes be validated before a broad rollout?","doc":"RB-BGP-007"}
+{"id":"ddos-1","q":"Ingress traffic surge is hitting the API gateway rate limits","doc":"RB-DDOS-011"}
+{"id":"ddos-2","q":"Firewall connection table is exhausted and the CDN origin is saturated","doc":"RB-DDOS-011"}
+{"id":"ddos-3","q":"Suspicious traffic from a cluster of ASNs, can we filter a partner ASN?","doc":"RB-DDOS-011"}
+{"id":"ddos-4","q":"Is scrubbing allowed as an automatic mitigation during an attack?","doc":"RB-DDOS-011"}
+{"id":"ddos-5","q":"How do we tell customer-originated overload apart from malicious traffic?","doc":"RB-DDOS-011"}
+{"id":"dns-1","q":"SERVFAIL errors are spiking across the resolver pool","doc":"RB-DNS-004"}
+{"id":"dns-2","q":"Anycast health checks failing and applications timing out in one region","doc":"RB-DNS-004"}
+{"id":"dns-3","q":"DNSSEC validation failures started after a policy change","doc":"RB-DNS-004"}
+{"id":"dns-4","q":"Can we flush the resolver cache automatically?","doc":"RB-DNS-004"}
+{"id":"dns-5","q":"Which team should own a ticket for an ambiguous name resolution policy issue?","doc":"RB-DNS-004"}
+{"id":"fiber-1","q":"Optical loss of signal on a backbone span with customer VPN alarms at the same time","doc":"RB-FIBER-002"}
+{"id":"fiber-2","q":"DWDM link down and latency spikes on downstream paths","doc":"RB-FIBER-002"}
+{"id":"fiber-3","q":"Several customer VPNs flapping, looks like one transport root cause","doc":"RB-FIBER-002"}
+{"id":"fiber-4","q":"A fiber cut needs physical repair, do we escalate even if confidence is high?","doc":"RB-FIBER-002"}
+{"id":"fiber-5","q":"Optical LOS and a BGP flap happened within five minutes on the same span","doc":"RB-FIBER-002"}
+{"id":"itsm-1","q":"What must the next-shift handoff brief include?","doc":"RB-ITSM-001"}
+{"id":"itsm-2","q":"Which fields are required on an incident ticket, like assignment group and SLA?","doc":"RB-ITSM-001"}
+{"id":"itsm-3","q":"There are human review items still open before the shift change, what do we do?","doc":"RB-ITSM-001"}
+{"id":"itsm-4","q":"Automation was blocked, how should the reason and approval path be recorded?","doc":"RB-ITSM-001"}
+{"id":"itsm-5","q":"The last handoff was missing an owner and next action, how do we improve the template?","doc":"RB-ITSM-001"}
+{"id":"ran-1","q":"PTP sync loss on a DU cluster together with fronthaul jitter","doc":"RB-RAN-PTP-003"}
+{"id":"ran-2","q":"5G throughput degraded and customer complaints are clustering in one market","doc":"RB-RAN-PTP-003"}
+{"id":"ran-3","q":"Can we switch to the backup grandmaster automatically?","doc":"RB-RAN-PTP-003"}
+{"id":"ran-4","q":"Antenna fault in an emergency-services coverage area","doc":"RB-RAN-PTP-003"}
+{"id":"ran-5","q":"Packet delay variation keeps rising on the fronthaul network","doc":"RB-RAN-PTP-003"}
+{"id":"sase-1","q":"IPsec tunnels are flapping across several branch sites","doc":"RB-SASE-006"}
+{"id":"sase-2","q":"ZTNA connector packet loss together with CASB latency","doc":"RB-SASE-006"}
+{"id":"sase-3","q":"Firewall policy sync is lagging behind in the SASE platform","doc":"RB-SASE-006"}
+{"id":"sase-4","q":"Can we fail branches over to another POP automatically?","doc":"RB-SASE-006"}
+{"id":"sase-5","q":"Regional POP health alarms on the SD-WAN service","doc":"RB-SASE-006"}

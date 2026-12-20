@@ -1,0 +1,19 @@
+{
+  "summary": {
+    "run_at": "2026-12-20T02:30:57+00:00",
+    "questions": 35,
+    "k": 5,
+    "recall_at_5": 1.0,
+    "hit_at_1": 0.971,
+    "mrr": 0.986
+  },
+  "not_top1": [
+    {
+      "id": "fiber-3",
+      "expected": "RB-FIBER-002",
+      "rank": 2,
+      "top1": "RB-SASE-006",
+      "q": "Several customer VPNs flapping, looks like one transport root cause"
+    }
+  ]
+}
