@@ -2,6 +2,9 @@
 
 An AI operations service that triages network alarms, retrieves the relevant runbook guidance with hybrid RAG, proposes a cited remediation, and routes it through a deterministic policy gate with human approval — deployed on Azure.
 
+**Built by [Daniel Mazzini](#about-the-author)**: Principal Architect, Applied AI & Enterprise Architecture · [soltelco.com](https://www.soltelco.com)
+
+
 ## 1 · How it works: video walkthrough (2 min)
 
 [![NOC Operator Service: 2-minute walkthrough](docs/media/walkthrough-poster.jpg)](docs/media/noc-operator-service-walkthrough.mp4)
@@ -188,3 +191,13 @@ After approval (option 4) the same run shows `● DONE`, `approved by a human (d
 - Runs execute as in-process background tasks; a production version would use a queue/worker. Graph state itself is durable (Postgres checkpoints).
 - Registry access uses admin credentials for simplicity; production would use a managed identity with AcrPull.
 - Traces go to Langfuse Cloud (third-party SaaS); acceptable here because all data is synthetic.
+
+## About the author
+
+**Daniel Mazzini**: Principal Solutions Architect and Senior Technical Program Manager, focused on applied AI and enterprise architecture.
+
+- 20+ years across **Broadcom/VMware, Dell EMC, Juniper Networks and Lemcon Networks** (Nokia and Ericsson programs), in cloud infrastructure, networking and security, and telco/CSP.
+- Hands-on NOC background: 50,000+ sites deployed through NOCs in 6 countries (Nokia/Ericsson programs).
+- This project turns his browser-based [AI NOC Operator](https://danvzla.github.io/ai-noc-operator-rag/) prototype into a production-style service: backend, durable agent state, evals as a release gate, observability, and cloud deployment.
+
+Portfolio and services: [soltelco.com](https://www.soltelco.com) · [Portfolio](https://www.soltelco.com/portfolio.html)
