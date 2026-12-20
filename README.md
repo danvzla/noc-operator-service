@@ -200,4 +200,4 @@ After approval (option 4) the same run shows `● DONE`, `approved by a human (d
 - Hands-on NOC background: 50,000+ sites deployed through NOCs in 6 countries (Nokia/Ericsson programs).
 - This project turns his browser-based [AI NOC Operator](https://danvzla.github.io/ai-noc-operator-rag/) prototype into a production-style service: backend, durable agent state, evals as a release gate, observability, and cloud deployment.
 
-Portfolio and services: [soltelco.com](https://www.soltelco.com) · [Portfolio](https://www.soltelco.com/portfolio.html)
+Portfolio and services: [soltelco.com](https://www.soltelco.com) · [Portfolio](https://www.soltelco.com/portfolio.html) · [LinkedIn](https://www.linkedin.com/in/daniel-mazzini-22059734/) · [GitHub profile](https://github.com/danvzla)
