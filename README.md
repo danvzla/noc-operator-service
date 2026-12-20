@@ -2,13 +2,13 @@
 
 An AI operations service that triages network alarms, retrieves the relevant runbook guidance with hybrid RAG, proposes a cited remediation, and routes it through a deterministic policy gate with human approval — deployed on Azure.
 
-## Video walkthrough (2 min)
+## 1 · How it works: video walkthrough (2 min)
 
 [![NOC Operator Service: 2-minute walkthrough](docs/media/walkthrough-poster.jpg)](docs/media/noc-operator-service-walkthrough.mp4)
 
 Click the image to play: problem, high-level design, request flow, hybrid search, policy gate, tools and why they were chosen, delivery and security, and results. Narration is AI-generated (synthetic voice).
 
-## Live demo (2:42)
+## 2 · Live demo on Azure (3 min)
 
 [![NOC Operator Service: live demo with scripts/demo.py](docs/media/live-demo-poster.jpg)](docs/media/noc-operator-service-live-demo.mp4)
 
