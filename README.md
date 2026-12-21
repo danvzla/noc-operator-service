@@ -20,6 +20,12 @@ A real session of [`scripts/demo.py`](scripts/demo.py) against the deployed API 
 
 Run it yourself: see [Live demo script](#live-demo-script-scriptsdemopy) below.
 
+## 3 · Whiteboard: architecture and decisions (6.5 min)
+
+[![NOC Operator Service: whiteboard walkthrough of architecture and design decisions](docs/media/whiteboard-poster.jpg)](docs/media/noc-operator-service-whiteboard.mp4)
+
+The whole system drawn step by step on a whiteboard: the problem, the architecture, the knowledge base, one DDoS incident from alarm to approval, the policy gate, human approval and saved state, quality and cost, delivery to Azure, and the five architecture decisions behind the design. Narration is AI-generated (synthetic voice).
+
 ## Architecture
 
 ![Architecture: FastAPI and LangGraph agent on Azure Container Apps, PostgreSQL with pgvector, Claude Haiku, OpenAI embeddings, Langfuse, GitHub Actions eval gate](docs/media/architecture.jpg)
