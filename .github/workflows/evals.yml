@@ -31,6 +31,8 @@ jobs:
           python-version: "3.14"
       - name: Install dependencies
         run: pip install -r requirements.lock
+      - name: Unit tests (policy gate, token hashing)
+        run: pip install pytest && python -m pytest -q tests
       - name: Create schema
         run: python -c "import os, psycopg; psycopg.connect(os.environ['DATABASE_URL'], autocommit=True).execute(open('sql/schema.sql').read())"
       - name: Ingest runbooks

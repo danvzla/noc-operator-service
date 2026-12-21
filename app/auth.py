@@ -1,12 +1,7 @@
-import hashlib
-
 from fastapi import Header, HTTPException
 
 from app.db import pool
-
-
-def hash_token(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
+from app.security import hash_token  # noqa: F401  (re-exported for scripts/create_token.py)
 
 
 def require_user(authorization: str = Header(default="")) -> str:

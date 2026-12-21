@@ -1,31 +1,45 @@
 # NOC Operator Service
 
-An AI operations service that triages network alarms, retrieves the relevant runbook guidance with hybrid RAG, proposes a cited remediation, and routes it through a deterministic policy gate with human approval — deployed on Azure.
+[![retrieval-evals](https://github.com/danvzla/noc-operator-service/actions/workflows/evals.yml/badge.svg)](https://github.com/danvzla/noc-operator-service/actions/workflows/evals.yml)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
+![Python 3.14](https://img.shields.io/badge/python-3.14-blue)
+![Deployed on Azure](https://img.shields.io/badge/deployed%20on-Azure-0078D4)
 
-**Built by [Daniel Mazzini](#about-the-author)**: Principal Architect, Applied AI & Enterprise Architecture · [soltelco.com](https://www.soltelco.com)
+An AI operations service that triages network alarms, retrieves the relevant runbook guidance with hybrid RAG, proposes a cited remediation, and routes it through a deterministic policy gate with human approval, deployed on Azure.
+
+**Built by [Daniel Mazzini](#about-the-author)**: Principal Architect & Senior TPM, Applied AI and Enterprise Architecture · [soltelco.com](https://www.soltelco.com)
+
+## At a glance
+
+- **What it does:** turns a burst of network alarms into one grounded, cited action; anything risky waits for a person.
+- **Core principle:** the AI suggests, code decides. Allowlisted actions, required citations, a rule-based gate and human approval.
+- **Quality:** the right runbook is in the top 5 for 35 of 35 test questions and ranked first for 34. CI fails the build below 0.95; 12 unit tests cover the gate.
+- **Speed and cost (measured):** about 4 seconds and $0.002 of model cost per incident.
+- **Running on Azure:** Container Apps, Azure Database for PostgreSQL with pgvector, Container Registry, platform secrets, token auth.
 
 📄 **[Project overview deck (PDF, 9 slides)](docs/NOC_Operator_Service_Overview.pdf)**: problem, solution, architecture, safety, quality, tools, delivery and security.
 
-## 1 · How it works: video walkthrough (2 min)
+## Videos
+
+### 1 · How it works (2 min)
 
 https://github.com/user-attachments/assets/d82d2313-51d6-4ae9-98d6-2002dd5da013
 
-Click the image to play: problem, high-level design, request flow, hybrid search, policy gate, tools and why they were chosen, delivery and security, and results. Narration is AI-generated (synthetic voice).
+Problem, high-level design, request flow, hybrid search, policy gate, tools and why they were chosen, delivery and security, and results.
 
-## 2 · Live demo on Azure (3 min)
+### 2 · Live demo on Azure (3 min)
 
 https://github.com/user-attachments/assets/959e94eb-b610-468b-9b8d-629921ca91d2
 
-A real session of [`scripts/demo.py`](scripts/demo.py) against the deployed API on Azure: health check, a request without a token (401), a DDoS-style incident that pauses for human approval, the approval, a replayed approval (409), runbook search, and per-step cost and timing. Every API call is printed before it is sent; the token is masked. Narration is AI-generated (synthetic voice).
+A real session of [`scripts/demo.py`](scripts/demo.py) against the deployed API: health check, a request without a token (401), a DDoS-style incident that pauses for human approval, the approval, a replayed approval (409), runbook search, and per-step cost and timing. The token is masked.
 
-Run it yourself: see [Live demo script](#live-demo-script-scriptsdemopy) below.
-
-## 3 · Whiteboard: architecture and decisions (6.5 min)
+### 3 · Whiteboard: architecture and decisions (6.5 min)
 
 https://github.com/user-attachments/assets/e96dc878-6232-45b1-a7ff-cd4576a783b5
 
+The whole system drawn step by step: the problem, the architecture, the knowledge base, one incident from alarm to approval, the policy gate, human approval and saved state, quality and cost, delivery to Azure, and the five architecture decisions behind the design.
 
-The whole system drawn step by step on a whiteboard: the problem, the architecture, the knowledge base, one DDoS incident from alarm to approval, the policy gate, human approval and saved state, quality and cost, delivery to Azure, and the five architecture decisions behind the design. Narration is AI-generated (synthetic voice).
+*Narration in all three videos is AI-generated (synthetic voice).*
 
 ## Architecture
 
@@ -76,7 +90,9 @@ Retrieval on a 35-question golden set (5 per runbook) over 7 runbooks / 48 chunk
 
 Identical scores locally, on Azure PostgreSQL, and in CI on a fresh database. The one miss (`fiber-3`, VPN flaps) ranks the SASE runbook first and the correct fiber runbook second — a genuine overlap between domains.
 
-**CI gate:** every push runs ingestion and the golden set in GitHub Actions against a fresh pgvector container, and fails the build if Recall@5 drops below 0.95.
+**CI gate:** every push runs unit tests, then ingestion and the golden set in GitHub Actions against a fresh pgvector container, and fails the build if Recall@5 drops below 0.95.
+
+**Unit tests:** 12 tests in `tests/` cover every route of the policy gate (auto-execute, pause for approval, reject) and token hashing. They need no database or API keys: `python -m pytest -q tests`.
 
 ## Observability
 
@@ -101,7 +117,7 @@ Measured: about $0.002 in LLM cost and about 4 seconds of processing per inciden
 
 ## Delivery and security
 
-- **Quality lane (every push):** GitHub Actions starts a fresh pgvector database, ingests the runbooks, runs the golden set, and fails the build below Recall@5 0.95.
+- **Quality lane (every push):** GitHub Actions runs the unit tests, starts a fresh pgvector database, ingests the runbooks, runs the golden set, and fails the build below Recall@5 0.95.
 - **Release lane:** `docker build` with pinned packages → Azure Container Registry (versioned images) → Container Apps revision → smoke test (health, run, approve).
 - **Security controls:** bearer-token auth with SHA-256-hashed tokens; runs scoped to their owner; allowlisted actions with required citations; rule-based gate; approver recorded from the token, double approval returns 409; secrets kept in `.env` (git-ignored), Container Apps secrets and GitHub secrets, never in code or the image.
 
@@ -115,9 +131,20 @@ Measured: about $0.002 in LLM cost and about 4 seconds of processing per inciden
 | GET | `/v1/runs/{id}` | Status, triage, evidence, proposal, outcome |
 | POST | `/v1/runs/{id}/approve` | Approve or decline a paused run (409 if not awaiting approval) |
 
-## Stack
+## Repository layout
 
-Python 3.14 · FastAPI · LangGraph + PostgresSaver · PostgreSQL 16 + pgvector · OpenAI embeddings · Anthropic Claude Haiku · Langfuse · Docker · Azure Container Apps · Azure Database for PostgreSQL Flexible Server · Azure Container Registry · GitHub Actions
+| Path | What it holds |
+|---|---|
+| `app/main.py` | FastAPI endpoints, background runs, result storage |
+| `app/graph/flow.py` · `app/graph/policy.py` | LangGraph agent · deterministic policy gate rules |
+| `app/rag/ingest.py` · `app/rag/search.py` | Chunking and embedding · hybrid search SQL (vector + full-text, RRF) |
+| `app/auth.py` · `app/security.py` | Bearer-token check · SHA-256 token hashing |
+| `app/tracing.py` | Optional Langfuse tracing (off when keys are missing) |
+| `sql/schema.sql` | pgvector extension, 4 tables, HNSW and GIN indexes |
+| `data/runbooks/` | 7 synthetic runbooks |
+| `evals/` · `tests/` | 35-question golden set and scorer · unit tests |
+| `scripts/` | `demo.py` (live demo), `create_token.py`, `try_flow.py` |
+| `.github/workflows/evals.yml` · `Dockerfile` | CI quality gate · container image |
 
 ## Run locally
 
@@ -128,68 +155,22 @@ cp .env.example .env   # add your API keys
 docker exec -i nocdb psql -U postgres -d noc < sql/schema.sql
 python -m app.rag.ingest
 python -m evals.run_evals
+python -m pytest -q tests
 uvicorn app.main:app --reload --port 8000
 ```
 
-## Live demo script (`scripts/demo.py`)
+**Stack:** Python 3.14 · FastAPI · LangGraph + PostgresSaver · PostgreSQL 16 + pgvector · OpenAI embeddings · Anthropic Claude Haiku · Langfuse · Docker · Azure Container Apps · Azure Database for PostgreSQL Flexible Server · Azure Container Registry · GitHub Actions
 
-An interactive, menu-driven script for demoing the deployed service. It calls the live API, prints **the whole API call before it is sent** (method, URL, headers, body and the equivalent `curl`), then the response (HTTP status, time, JSON), and finally a readable result. Standard library only: nothing to install.
+## Live demo
 
-### Run it
+[`scripts/demo.py`](scripts/demo.py) is a menu-driven script for demoing the deployed service. It prints every API call before sending it (method, URL, masked headers, body and the equivalent `curl`), then the response and a readable result: health, security (401), incidents with approval, replay protection (409), search, and per-step cost and timing. Standard library only.
 
 ```bash
-az postgres flexible-server start -g noc-rg -n <your-postgres-server>   # if the database is stopped
-python scripts/demo.py            # uses APP_URL and AZ_TOKEN from .azure.env
-python scripts/demo.py --local    # uses http://localhost:8000 and the TOKEN environment variable
+python scripts/demo.py            # deployed API, using APP_URL and AZ_TOKEN from .azure.env
+python scripts/demo.py --local    # http://localhost:8000 with the TOKEN environment variable
 ```
 
-Press **1** first: the app scales to zero, so the first call may take 10–30 seconds.
-
-### Menu
-
-| Key | Option | API call | What it proves |
-|---|---|---|---|
-| 1 | Check health | `GET /healthz` | The app is up and can reach its database |
-| 2 | Security check | `POST /v1/runs` without a token | Requests without a token are refused (401) |
-| 3 | Run an incident | `POST /v1/runs`, then polls `GET /v1/runs/{id}` | Triage → hybrid search → cited proposal → policy gate (DDoS, DNS, PTP or SASE scenario) |
-| 4 | Approve the paused run | `POST /v1/runs/{id}/approve` | Human-in-the-loop: the run resumes from its checkpoint; the approver comes from the token |
-| 5 | Decline the paused run | `POST /v1/runs/{id}/approve` (`approved: false`) | A declined action is recorded, not executed |
-| 6 | Try approving twice | `POST /v1/runs/{id}/approve` | A decision cannot be replayed (409) |
-| 7 | Search the runbooks | `POST /v1/search` | Hybrid retrieval with your own question |
-| 8 | Cost and timing | (last run's metrics) | Per-step latency, tokens and LLM cost |
-| 9 | Run status | `GET /v1/runs/{id}` | Shows the current run again |
-| L | Links | — | API docs, GitHub, CI, Langfuse session (run ID) |
-| J | Toggle JSON | — | Full JSON for technical audiences; readable results only for business audiences |
-
-### Example output (real session against Azure)
-
-```text
-▶ Executing API call ...
-  POST https://<app>.azurecontainerapps.io/v1/runs
-  headers: Authorization: Bearer ••••••••, Content-Type: application/json
-  body: {"alarms": [{"source": "edge-fw-02", "type": "connection_table_exhaustion", "value": "98%"}, ...]}
-  as curl: curl -X POST "https://<app>/v1/runs" -H "Authorization: Bearer $AZ_TOKEN" ...
-  sending... received
-┌─ API RESPONSE ─────────────────────────────────────────
-│ POST /v1/runs   HTTP 200   139 ms
-│   { "run_id": "f36f5f27-…", "status": "queued" }
-└────────────────────────────────────────────────────────
-  (polled GET /v1/runs/{id} 4× while the agent worked, 5.1 s)
-
-  RESULT  ● AWAITING_APPROVAL
-  1. Triage      severity critical · Edge firewall connection table at 98% with API rate limiting at 12x baseline…
-  2. Evidence    chunk 9 RB-DDOS-011 / Trigger pattern · chunk 8 Domain · chunk 10 Correlation guidance · …
-  3. Proposal    run_diagnostics on edge-fw-02, api-gw-01 · cites [9, 10]
-  4. Policy gate ⏸ paused for a human: rules in code require approval
-```
-
-After approval (option 4) the same run shows `● DONE`, `approved by a human (daniel)`, `executed_simulated`, and option 8 shows the cost and timing (in this session: 3.9 s of processing and $0.0019 of LLM cost).
-
-### Safety
-
-- The token is read from `.azure.env` (git-ignored) and is **always masked**; the `curl` line uses `$AZ_TOKEN`, never the value.
-- The script only calls the public API, with the same permissions as any client holding that token.
-- Actions are simulated by the service; nothing is sent to real devices.
+Full menu and a real example session: **[docs/DEMO.md](docs/DEMO.md)**. Starting and stopping the Azure database: **[docs/OPERATIONS.md](docs/OPERATIONS.md)**.
 
 ## Known limitations
 
@@ -202,28 +183,15 @@ After approval (option 4) the same run shows `● DONE`, `approved by a human (d
 
 ## About the author
 
-**Daniel Mazzini**: Principal Solutions Architect and Senior Technical Program Manager, focused on applied AI and enterprise architecture.
+**Daniel Mazzini**: Principal Architect & Senior TPM, focused on applied AI and enterprise architecture.
 
 - 20+ years across **Broadcom/VMware, Dell EMC, Juniper Networks and Lemcon Networks** (Nokia and Ericsson programs), in cloud infrastructure, networking and security, and telco/CSP.
 - Hands-on NOC background: 50,000+ sites deployed through NOCs in 6 countries (Nokia/Ericsson programs).
 - This project turns his browser-based [AI NOC Operator](https://danvzla.github.io/ai-noc-operator-rag/) prototype into a production-style service: backend, durable agent state, evals as a release gate, observability, and cloud deployment.
+- Designed and directed by Daniel Mazzini; implemented with AI-assisted development (Claude).
 
 Portfolio and services: [soltelco.com](https://www.soltelco.com) · [Portfolio](https://www.soltelco.com/portfolio.html) · [LinkedIn](https://www.linkedin.com/in/daniel-mazzini-22059734/) · [GitHub profile](https://github.com/danvzla)
 
-Start / Stop / Check Azure DB
-==============================
+## License
 
-source .azure.env
-az login --service-principal -u "$AZ_APP_ID" -p "$AZ_APP_SECRET" --tenant "$AZ_TENANT" -o none
-
-Start
-az postgres flexible-server start -g noc-rg -n noc-pg-116458658
-
-Stop
-az postgres flexible-server stop -g noc-rg -n noc-pg-116458658
-
-Check status
-az postgres flexible-server show -g noc-rg -n noc-pg-116458658 --query state -o tsv
-
-
-
+[MIT](LICENSE): free to use, copy and modify, with attribution.

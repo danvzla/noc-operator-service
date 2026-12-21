@@ -15,8 +15,7 @@ from app.config import ANTHROPIC_API_KEY, LLM_MODEL
 from app.db import pool
 from app.rag.search import hybrid_search
 
-ALLOWED_ACTIONS = ["open_ticket", "run_diagnostics", "escalate_to_human_team", "apply_bounded_mitigation"]
-AUTO_APPROVE = {"open_ticket", "run_diagnostics", "escalate_to_human_team"}
+from app.graph.policy import ALLOWED_ACTIONS, route as _route  # rules live in policy.py
 
 # USD per million tokens for LLM_MODEL. Verify against current Anthropic pricing before quoting.
 PRICE_IN_PER_M = 1.00
@@ -91,20 +90,6 @@ def propose(state: IncidentState) -> dict:
         '"runbook_requires_approval": bool}',
         f"Triage: {json.dumps(state['triage'])}\n\nRunbook evidence:\n{evidence}")
     return {"proposal": out, "metrics": [metric]}
-
-
-def _route(state: IncidentState) -> str:
-    p = state["proposal"]
-    if p.get("action") not in ALLOWED_ACTIONS:
-        return "reject"
-    valid = {e["chunk_id"] for e in state["evidence"]}
-    cited = set(p.get("citations") or [])
-    if not cited or not cited <= valid:
-        return "reject"
-    if (p["action"] in AUTO_APPROVE and not p.get("runbook_requires_approval")
-            and state["triage"].get("severity") != "critical"):
-        return "execute"
-    return "approval"
 
 
 def policy_gate(state: IncidentState) -> str:
