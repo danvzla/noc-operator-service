@@ -8,13 +8,13 @@ An AI operations service that triages network alarms, retrieves the relevant run
 
 ## 1 · How it works: video walkthrough (2 min)
 
-[![NOC Operator Service: 2-minute walkthrough](docs/media/walkthrough-poster.jpg)](docs/media/noc-operator-service-walkthrough.mp4)
+https://github.com/user-attachments/assets/d82d2313-51d6-4ae9-98d6-2002dd5da013
 
 Click the image to play: problem, high-level design, request flow, hybrid search, policy gate, tools and why they were chosen, delivery and security, and results. Narration is AI-generated (synthetic voice).
 
 ## 2 · Live demo on Azure (3 min)
 
-[![NOC Operator Service: live demo with scripts/demo.py](docs/media/live-demo-poster.jpg)](docs/media/noc-operator-service-live-demo.mp4)
+https://github.com/user-attachments/assets/959e94eb-b610-468b-9b8d-629921ca91d2
 
 A real session of [`scripts/demo.py`](scripts/demo.py) against the deployed API on Azure: health check, a request without a token (401), a DDoS-style incident that pauses for human approval, the approval, a replayed approval (409), runbook search, and per-step cost and timing. Every API call is printed before it is sent; the token is masked. Narration is AI-generated (synthetic voice).
 
@@ -22,7 +22,8 @@ Run it yourself: see [Live demo script](#live-demo-script-scriptsdemopy) below.
 
 ## 3 · Whiteboard: architecture and decisions (6.5 min)
 
-[![NOC Operator Service: whiteboard walkthrough of architecture and design decisions](docs/media/whiteboard-poster.jpg)](docs/media/noc-operator-service-whiteboard.mp4)
+https://github.com/user-attachments/assets/e96dc878-6232-45b1-a7ff-cd4576a783b5
+
 
 The whole system drawn step by step on a whiteboard: the problem, the architecture, the knowledge base, one DDoS incident from alarm to approval, the policy gate, human approval and saved state, quality and cost, delivery to Azure, and the five architecture decisions behind the design. Narration is AI-generated (synthetic voice).
 
