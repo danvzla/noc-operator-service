@@ -201,3 +201,21 @@ After approval (option 4) the same run shows `● DONE`, `approved by a human (d
 - This project turns his browser-based [AI NOC Operator](https://danvzla.github.io/ai-noc-operator-rag/) prototype into a production-style service: backend, durable agent state, evals as a release gate, observability, and cloud deployment.
 
 Portfolio and services: [soltelco.com](https://www.soltelco.com) · [Portfolio](https://www.soltelco.com/portfolio.html) · [LinkedIn](https://www.linkedin.com/in/daniel-mazzini-22059734/) · [GitHub profile](https://github.com/danvzla)
+
+Start / Stop / Check Azure DB
+==============================
+
+source .azure.env
+az login --service-principal -u "$AZ_APP_ID" -p "$AZ_APP_SECRET" --tenant "$AZ_TENANT" -o none
+
+Start
+az postgres flexible-server start -g noc-rg -n noc-pg-116458658
+
+Stop
+az postgres flexible-server stop -g noc-rg -n noc-pg-116458658
+
+Check status
+az postgres flexible-server show -g noc-rg -n noc-pg-116458658 --query state -o tsv
+
+
+
