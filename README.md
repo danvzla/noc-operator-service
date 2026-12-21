@@ -4,6 +4,7 @@ An AI operations service that triages network alarms, retrieves the relevant run
 
 **Built by [Daniel Mazzini](#about-the-author)**: Principal Architect, Applied AI & Enterprise Architecture · [soltelco.com](https://www.soltelco.com)
 
+📄 **[Project overview deck (PDF, 9 slides)](docs/NOC_Operator_Service_Overview.pdf)**: problem, solution, architecture, safety, quality, tools, delivery and security.
 
 ## 1 · How it works: video walkthrough (2 min)
 
